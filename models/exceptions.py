@@ -1,0 +1,10 @@
+class FleetError(Exception):
+    """Base class for all fleet log errors."""
+
+
+class InvalidOdometerError(FleetError):
+    """Odometer reading is not higher than the previous one."""
+
+
+class InvalidFuelEntryError(FleetError):
+    """Liters or cost is zero or negative."""
