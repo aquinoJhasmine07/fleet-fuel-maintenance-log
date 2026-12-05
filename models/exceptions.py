@@ -8,3 +8,6 @@ class InvalidOdometerError(FleetError):
 
 class InvalidFuelEntryError(FleetError):
     """Liters or cost is zero or negative."""
+
+class InvalidTaskError(FleetError):
+    """A maintenance task needs a due mileage or a due date."""
