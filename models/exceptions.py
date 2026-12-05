@@ -11,3 +11,6 @@ class InvalidFuelEntryError(FleetError):
 
 class InvalidTaskError(FleetError):
     """A maintenance task needs a due mileage or a due date."""
+
+class DataSourceError(FleetError):
+    """The input file or API could not be read."""
