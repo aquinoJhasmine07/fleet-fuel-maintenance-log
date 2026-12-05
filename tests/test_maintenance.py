@@ -1,0 +1,38 @@
+import unittest
+from datetime import date
+
+from models.exceptions import InvalidTaskError
+from models.maintenance import MaintenanceTask
+from services.maintenance import check_task
+
+
+class TestMaintenance(unittest.TestCase):
+    def test_mileage_ok(self):
+        task = MaintenanceTask("Oil change", due_km=10000)
+        self.assertEqual(check_task(task, 9000, date(2026, 12, 5)), "ok")
+
+    def test_mileage_due_soon(self):
+        task = MaintenanceTask("Oil change", due_km=10000)
+        self.assertEqual(check_task(task, 9600, date(2026, 12, 5)), "due soon")
+
+    def test_mileage_overdue(self):
+        task = MaintenanceTask("Oil change", due_km=10000)
+        self.assertEqual(check_task(task, 10000, date(2026, 12, 5)), "overdue")
+
+    def test_date_rules(self):
+        task = MaintenanceTask("Registration", due_date=date(2026, 12, 10))
+        self.assertEqual(check_task(task, 0, date(2026, 12, 1)), "ok")
+        self.assertEqual(check_task(task, 0, date(2026, 12, 5)), "due soon")
+        self.assertEqual(check_task(task, 0, date(2026, 12, 11)), "overdue")
+
+    def test_overdue_wins_when_both_rules_set(self):
+        task = MaintenanceTask("Brake check", due_km=10000, due_date=date(2026, 12, 1))
+        self.assertEqual(check_task(task, 5000, date(2026, 12, 5)), "overdue")
+
+    def test_task_needs_a_due_rule(self):
+        with self.assertRaises(InvalidTaskError):
+            MaintenanceTask("Tune-up")
+
+
+if __name__ == "__main__":
+    unittest.main()
