@@ -16,4 +16,25 @@
   <h2 id="alerts-title">Needs attention</h2>
   <ul id="alerts" class="alert-list"></ul>
 </section>
+
+<section class="panel" aria-labelledby="vehicles-title">
+  <h2 id="vehicles-title">Vehicles</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Plate</th>
+          <th scope="col" class="hide-sm">Type</th>
+          <th scope="col" class="num">Odometer (km)</th>
+          <th scope="col" class="num">km/L</th>
+          <th scope="col" class="num">Cost/km</th>
+          <th scope="col" class="num hide-sm">Fill-ups</th>
+          <th scope="col" class="num hide-sm">Total cost</th>
+        </tr>
+      </thead>
+      <tbody id="vehicle-rows"></tbody>
+    </table>
+  </div>
+</section>
+
 {% endblock %}

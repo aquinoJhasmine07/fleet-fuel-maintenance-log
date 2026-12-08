@@ -365,6 +365,22 @@ async function initDashboardCards() {
       el("span", {}, `${task.name} · due ${dueText(task)}`),
     ));
   }
+  const rows = document.getElementById("vehicle-rows");
+  rows.replaceChildren();
+  if (data.vehicles.length === 0) {
+    rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted" }, "No vehicles yet.")));
+  }
+  for (const vehicle of data.vehicles) {
+    rows.append(el("tr", {},
+      el("td", {}, vehicle.plate),
+      el("td", { class: "hide-sm" }, vehicle.vehicle_type),
+      el("td", { class: "num" }, num(vehicle.odometer_km, 0)),
+      el("td", { class: "num" }, num(vehicle.km_per_liter)),
+      el("td", { class: "num" }, vehicle.cost_per_km === null ? "—" : peso.format(vehicle.cost_per_km)),
+      el("td", { class: "num hide-sm" }, vehicle.fill_ups),
+      el("td", { class: "num hide-sm" }, peso.format(vehicle.total_cost)),
+    ));
+  }
 }
 
 /* ---------- start ---------- */
