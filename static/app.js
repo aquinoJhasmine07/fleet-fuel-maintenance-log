@@ -372,13 +372,27 @@ async function initDashboardCards() {
   }
   for (const vehicle of data.vehicles) {
     rows.append(el("tr", {},
-      el("td", {}, vehicle.plate),
+      el("td", {}, el("a", { href: `/vehicles/${vehicle.id}` }, vehicle.plate)),
       el("td", { class: "hide-sm" }, vehicle.vehicle_type),
       el("td", { class: "num" }, num(vehicle.odometer_km, 0)),
       el("td", { class: "num" }, num(vehicle.km_per_liter)),
       el("td", { class: "num" }, vehicle.cost_per_km === null ? "—" : peso.format(vehicle.cost_per_km)),
       el("td", { class: "num hide-sm" }, vehicle.fill_ups),
       el("td", { class: "num hide-sm" }, peso.format(vehicle.total_cost)),
+    ));
+  }
+
+
+  const monthly = await api("/api/reports/monthly");
+  const monthlyRows = document.getElementById("monthly-rows");
+  monthlyRows.replaceChildren();
+  if (monthly.ok && monthly.data.length === 0) {
+    monthlyRows.append(el("tr", {}, el("td", { colspan: "2", class: "muted" }, "No fuel logs yet.")));
+  }
+  for (const item of monthly.ok ? monthly.data : []) {
+    monthlyRows.append(el("tr", {},
+      el("td", {}, item.month),
+      el("td", { class: "num" }, peso.format(item.cost)),
     ));
   }
 }
