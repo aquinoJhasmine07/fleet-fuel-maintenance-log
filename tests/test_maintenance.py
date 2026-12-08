@@ -3,7 +3,7 @@ from datetime import date
 
 from models.exceptions import InvalidTaskError
 from models.maintenance import MaintenanceTask
-from services.maintenance import check_task
+from services.maintenance import attention_alerts, check_task
 
 
 class TestMaintenance(unittest.TestCase):
@@ -33,6 +33,18 @@ class TestMaintenance(unittest.TestCase):
         with self.assertRaises(InvalidTaskError):
             MaintenanceTask("Tune-up")
 
+class TestAttentionAlerts(unittest.TestCase):
+    def test_keeps_only_urgent_tasks_overdue_first(self):
+        tasks = [{"status": "ok"}, {"status": "due soon"}, {"status": "done"},
+                 {"status": "overdue"}, {"status": "due soon"}]
+        statuses = [task["status"] for task in attention_alerts(tasks)]
+        self.assertEqual(statuses, ["overdue", "due soon", "due soon"])
+
+    def test_no_tasks_gives_no_alerts(self):
+        self.assertEqual(attention_alerts([]), [])
+
+    def test_nothing_urgent_gives_no_alerts(self):
+        self.assertEqual(attention_alerts([{"status": "ok"}, {"status": "done"}]), [])
 
 if __name__ == "__main__":
     unittest.main()

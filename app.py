@@ -3,7 +3,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import Flask, g, jsonify, request, session
+from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import DB_PATH, get_connection, init_db
@@ -12,7 +12,8 @@ from models.maintenance import MaintenanceTask
 from models.vehicle import FuelLog
 from seed import seed
 from services.fuel import cost_per_km, km_per_liter
-from services.maintenance import check_task
+from services.maintenance import attention_alerts, list_tasks
+from services.reports import fleet_summary
 
 ROLES = ("owner", "driver", "mechanic")
 VEHICLE_TYPES = ("jeepney", "van")
@@ -22,6 +23,14 @@ def error(message, status):
     """One consistent error format for the whole API."""
     return jsonify({"error": message}), status
 
+def page_login_required(view):
+    """Like login_required, but send people to the login page instead of returning JSON."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+        return view(*args, **kwargs)
+    return wrapper
 
 def login_required(*roles):
     """Require a logged-in user; if roles are given, the user must have one of them."""
@@ -79,6 +88,29 @@ def create_app(db_path=DB_PATH):
             "SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)
         ).fetchone()
 
+    @app.context_processor
+    def inject_user():
+        if "user_id" in session:
+            return {"current_user": {"username": session.get("username"),
+                                     "role": session.get("role")}}
+        return {"current_user": None}
+
+    @app.get("/login")
+    def login_page():
+        if "user_id" in session:
+            return redirect(url_for("dashboard_page"))
+        return render_template("login.html")
+
+    @app.get("/")
+    @page_login_required
+    def dashboard_page():
+        return render_template("dashboard.html")
+
+    @app.get("/maintenance")
+    @page_login_required
+    def maintenance_page():
+        return "The maintenance page comes later."
+    
     # ---------- health and auth ----------
 
     @app.get("/api/health")
@@ -119,6 +151,7 @@ def create_app(db_path=DB_PATH):
                                                    str(data.get("password", ""))):
             return error("Wrong username or password.", 401)
         session["user_id"] = user["id"]
+        session["username"] = user["username"]
         session["role"] = user["role"]
         return jsonify({"username": user["username"], "role": user["role"],
                         "full_name": user["full_name"]})
@@ -128,6 +161,18 @@ def create_app(db_path=DB_PATH):
         session.clear()
         return "", 204
 
+    @app.get("/api/summary")
+    @login_required()
+    def summary():
+        data = fleet_summary(get_db())
+        alerts = attention_alerts(list_tasks(get_db()))
+        data.update({
+            "overdue": sum(1 for task in alerts if task["status"] == "overdue"),
+            "due_soon": sum(1 for task in alerts if task["status"] == "due soon"),
+            "alerts": alerts,
+        })
+        return jsonify(data)
+    
     # ---------- vehicles ----------
 
     @app.get("/api/vehicles")
@@ -218,25 +263,7 @@ def create_app(db_path=DB_PATH):
     @app.get("/api/maintenance")
     @login_required()
     def list_maintenance():
-        rows = get_db().execute(
-            "SELECT m.id, m.vehicle_id, v.plate, m.name, m.due_km, m.due_date, m.done, "
-            "COALESCE((SELECT MAX(odometer_km) FROM fuel_logs "
-            "WHERE vehicle_id = m.vehicle_id), 0) AS current_km "
-            "FROM maintenance_tasks m JOIN vehicles v ON v.id = m.vehicle_id "
-            "ORDER BY m.id"
-        ).fetchall()
-        today = date.today()
-        tasks = []
-        for row in rows:
-            item = dict(row)
-            if row["done"]:
-                item["status"] = "done"
-            else:
-                due_date = date.fromisoformat(row["due_date"]) if row["due_date"] else None
-                task = MaintenanceTask(row["name"], row["due_km"], due_date)
-                item["status"] = check_task(task, row["current_km"], today)
-            tasks.append(item)
-        return jsonify(tasks)
+        return jsonify(list_tasks(get_db()))
 
     @app.post("/api/maintenance")
     @login_required("owner", "mechanic")
