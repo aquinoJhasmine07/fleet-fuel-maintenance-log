@@ -52,33 +52,3 @@ def fleet_summary(conn):
         "fleet_km_per_liter": round(distance / liters, 2) if liters > 0 else None,
         "vehicles": vehicles,
     }
-
-def monthly_totals(conn):
-    """Fuel spend per month, oldest first: [{"month": "2026-10", "cost": 1234.5}, ...]."""
-    rows = conn.execute(
-        "SELECT substr(log_date, 1, 7) AS month, SUM(cost) AS cost "
-        "FROM fuel_logs GROUP BY month ORDER BY month"
-    ).fetchall()
-    return [{"month": row["month"], "cost": round(row["cost"], 2)} for row in rows]
-
-
-def monthly_chart_png(totals):
-    """Draw the monthly expense bar chart and return it as PNG bytes."""
-    from io import BytesIO
-
-    from matplotlib.figure import Figure
-
-    figure = Figure(figsize=(7, 3.2), dpi=120)  # Figure, not pyplot: safe on a web server
-    axes = figure.subplots()
-    if totals:
-        axes.bar([t["month"] for t in totals], [t["cost"] for t in totals], color="#1f6f5c")
-    else:
-        axes.text(0.5, 0.5, "No fuel logs yet", ha="center", va="center",
-                  transform=axes.transAxes)
-    axes.set_title("Monthly fuel expense")
-    axes.set_ylabel("PHP")
-    axes.spines[["top", "right"]].set_visible(False)
-    figure.tight_layout()
-    buffer = BytesIO()
-    figure.savefig(buffer, format="png")
-    return buffer.getvalue()
