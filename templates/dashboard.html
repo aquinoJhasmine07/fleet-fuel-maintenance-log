@@ -17,6 +17,22 @@
   <ul id="alerts" class="alert-list"></ul>
 </section>
 
+<section class="panel" aria-labelledby="chart-title">
+  <h2 id="chart-title">Monthly fuel expense</h2>
+  <figure class="chart">
+    <img src="{{ url_for('monthly_chart') }}" alt="Bar chart of fuel spending per month. The same numbers are in the table below.">
+  </figure>
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Month</th><th scope="col" class="num">Fuel cost</th></tr></thead>
+        <tbody id="monthly-rows"></tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
 <section class="panel" aria-labelledby="vehicles-title">
   <h2 id="vehicles-title">Vehicles</h2>
   <div class="table-wrap">
