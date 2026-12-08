@@ -381,6 +381,20 @@ async function initDashboardCards() {
       el("td", { class: "num hide-sm" }, peso.format(vehicle.total_cost)),
     ));
   }
+
+
+  const monthly = await api("/api/reports/monthly");
+  const monthlyRows = document.getElementById("monthly-rows");
+  monthlyRows.replaceChildren();
+  if (monthly.ok && monthly.data.length === 0) {
+    monthlyRows.append(el("tr", {}, el("td", { colspan: "2", class: "muted" }, "No fuel logs yet.")));
+  }
+  for (const item of monthly.ok ? monthly.data : []) {
+    monthlyRows.append(el("tr", {},
+      el("td", {}, item.month),
+      el("td", { class: "num" }, peso.format(item.cost)),
+    ));
+  }
 }
 
 /* ---------- start ---------- */

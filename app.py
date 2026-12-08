@@ -3,7 +3,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import (Flask, abort, g, jsonify, redirect, render_template, request, session, url_for)
+from flask import (Flask, Response, abort, g, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import DB_PATH, get_connection, init_db
@@ -13,7 +13,7 @@ from models.vehicle import FuelLog
 from seed import seed
 from services.fuel import cost_per_km, km_per_liter
 from services.maintenance import attention_alerts, list_tasks
-from services.reports import fleet_summary
+from services.reports import fleet_summary, monthly_chart_png, monthly_totals
 
 ROLES = ("owner", "driver", "mechanic")
 VEHICLE_TYPES = ("jeepney", "van")
@@ -173,6 +173,17 @@ def create_app(db_path=DB_PATH):
             "alerts": alerts,
         })
         return jsonify(data)
+
+    @app.get("/api/reports/monthly")
+    @login_required()
+    def monthly_report():
+        return jsonify(monthly_totals(get_db()))
+
+    @app.get("/charts/monthly.png")
+    @page_login_required
+    def monthly_chart():
+        png = monthly_chart_png(monthly_totals(get_db()))
+        return Response(png, mimetype="image/png")
     
     # ---------- vehicles ----------
 
