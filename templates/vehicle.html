@@ -7,6 +7,36 @@
 <h1>{{ vehicle.plate }} <small class="muted">({{ vehicle.vehicle_type }})</small></h1>
 <p id="vehicle-status" class="message" role="alert" hidden></p>
 
+<div class="stats">
+  <div class="stat"><span class="label">Odometer</span><strong id="v-odometer">…</strong></div>
+  <div class="stat"><span class="label">Average efficiency</span><strong id="v-efficiency">…</strong></div>
+  <div class="stat"><span class="label">Total cost</span><strong id="v-cost">…</strong></div>
+  <div class="stat"><span class="label">Cost per km</span><strong id="v-costkm">…</strong></div>
+  {% if current_user.role == 'owner' %}
+  <div class="stat"><span class="label">Income</span><strong id="v-income">…</strong></div>
+  <div class="stat"><span class="label">Balance</span><strong id="v-balance">…</strong></div>
+  {% endif %}
+</div>
+<p id="v-drops" class="message error" role="status" hidden></p>
+
+{% if current_user.role == 'owner' %}
+<section class="panel" aria-labelledby="driver-title">
+  <div class="panel-head">
+    <h2 id="driver-title">Driver</h2>
+    <a href="{{ url_for('export_csv', vehicle_id=vehicle.id) }}" download>Download CSV</a>
+  </div>
+  <form id="assign-form" class="stack" novalidate>
+    <div class="form-grid">
+      <label>Assigned driver
+        <select id="assign-driver" name="driver_id"><option value="">No driver</option></select>
+      </label>
+    </div>
+    <p id="assign-message" class="message" role="alert" hidden></p>
+    <div class="form-actions"><button type="submit">Save driver</button></div>
+  </form>
+</section>
+{% endif %}
+
 <section class="panel" aria-labelledby="logs-title">
   <h2 id="logs-title">Fuel logs</h2>
   <div class="table-wrap">
@@ -14,15 +44,18 @@
       <thead>
         <tr>
           <th scope="col">Date</th>
+          <th scope="col" class="hide-sm">Station</th>
           <th scope="col" class="num">Odometer (km)</th>
           <th scope="col" class="num">Liters</th>
+          <th scope="col" class="num hide-sm">Price/L</th>
           <th scope="col" class="num">Cost</th>
           <th scope="col" class="num">km/L</th>
-          <th scope="col" class="num">Cost/km</th>
+          <th scope="col" class="num hide-sm">Cost/km</th>
+          <th scope="col" class="hide-sm">Logged by</th>
           <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
-      <tbody id="log-rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+      <tbody id="log-rows"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -44,12 +77,120 @@
       <label>Cost (PHP)
         <input name="cost" type="number" step="any" min="0.01" required>
       </label>
+      <label>Station <span class="muted">(optional)</span>
+        <input name="station" maxlength="60">
+      </label>
     </div>
+    <p class="hint">Fill the tank every time so km/L is accurate.</p>
     <p id="log-message" class="message" role="alert" hidden></p>
     <div class="form-actions"><button type="submit" class="primary">Save fuel log</button></div>
   </form>
 </section>
 {% else %}
 <p class="hint">Only owners and drivers can add fuel logs.</p>
+{% endif %}
+
+<section class="panel" aria-labelledby="services-title">
+  <h2 id="services-title">Service history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Work done</th>
+          <th scope="col" class="hide-sm">Place</th>
+          <th scope="col" class="num">Odometer (km)</th>
+          <th scope="col" class="num">Cost</th>
+          <th scope="col" class="hide-sm">Logged by</th>
+        </tr>
+      </thead>
+      <tbody id="service-rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+{% if current_user.role in ('owner', 'mechanic') %}
+<section class="panel" aria-labelledby="add-service-title">
+  <h2 id="add-service-title">Add a service</h2>
+  <form id="service-form" class="stack" novalidate>
+    <div class="form-grid">
+      <label>Date
+        <input name="log_date" type="date" required>
+      </label>
+      <label>Odometer (km)
+        <input name="odometer_km" type="number" step="any" min="0" required>
+      </label>
+      <label>Work done
+        <input name="description" required maxlength="80" placeholder="Oil change">
+      </label>
+      <label>Cost (PHP)
+        <input name="cost" type="number" step="any" min="0" required>
+      </label>
+      <label>Place <span class="muted">(optional)</span>
+        <input name="place" maxlength="60">
+      </label>
+    </div>
+    <p id="service-message" class="message" role="alert" hidden></p>
+    <div class="form-actions"><button type="submit" class="primary">Save service</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="reminders-title">
+  <div class="panel-head">
+    <h2 id="reminders-title">Reminders</h2>
+    <a href="{{ url_for('maintenance_page') }}">Manage on the Maintenance page</a>
+  </div>
+  <ul id="reminder-list" class="alert-list"></ul>
+</section>
+
+{% if current_user.role == 'owner' %}
+<section class="panel" aria-labelledby="entries-title">
+  <h2 id="entries-title">Income and other expenses</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Type</th>
+          <th scope="col">Category</th>
+          <th scope="col" class="hide-sm">Note</th>
+          <th scope="col" class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody id="entry-rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <form id="entry-form" class="stack" novalidate>
+    <h3>Add an entry</h3>
+    <div class="form-grid">
+      <label>Date
+        <input name="log_date" type="date" required>
+      </label>
+      <label>Type
+        <select name="entry_type" required>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </label>
+      <label>Category
+        <input name="category" required maxlength="40" placeholder="Fares, Parking &amp; tolls">
+      </label>
+      <label>Amount (PHP)
+        <input name="amount" type="number" step="any" min="0.01" required>
+      </label>
+      <label>Note <span class="muted">(optional)</span>
+        <input name="note" maxlength="120">
+      </label>
+    </div>
+    <p id="entry-message" class="message" role="alert" hidden></p>
+    <div class="form-actions"><button type="submit" class="primary">Save entry</button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="timeline-title">
+  <h2 id="timeline-title">History</h2>
+  <ul id="timeline" class="timeline"></ul>
+</section>
 {% endif %}
 {% endblock %}

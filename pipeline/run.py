@@ -8,14 +8,15 @@ from pipeline.store import StoreStage
 from pipeline.validate import ValidateStage
 
 
-def run_pipeline(path="data/raw/fuel_logs.csv", conn=None):
+def run_pipeline(path="data/raw/fuel_logs.csv", conn=None, owner_id=None):
+    """Import a fuel-log CSV. New vehicles are added to owner_id's fleet (if given)."""
     own_connection = conn is None
     if own_connection:
         conn = get_connection()
     init_db(conn)
 
     stages = [AcquireStage(path), ValidateStage(), CleanStage(),
-              ProcessStage(), StoreStage(conn)]
+              ProcessStage(), StoreStage(conn, owner_id)]
     records = []
     reports = []
     for stage in stages:
@@ -43,4 +44,18 @@ def run_pipeline(path="data/raw/fuel_logs.csv", conn=None):
 
 
 if __name__ == "__main__":
-    run_pipeline()
+    import sys
+
+    # python -m pipeline.run [csv_path] [owner_username]
+    csv_path = sys.argv[1] if len(sys.argv) > 1 else "data/raw/fuel_logs.csv"
+    owner = None
+    if len(sys.argv) > 2:
+        connection = get_connection()
+        init_db(connection)
+        row = connection.execute(
+            "SELECT id FROM users WHERE username = ? AND role = 'owner'", (sys.argv[2],)).fetchone()
+        connection.close()
+        if row is None:
+            sys.exit(f"No owner named {sys.argv[2]!r}.")
+        owner = row["id"]
+    run_pipeline(csv_path, owner_id=owner)

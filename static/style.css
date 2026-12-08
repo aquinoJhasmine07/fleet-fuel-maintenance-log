@@ -128,3 +128,18 @@ details summary { cursor: pointer; padding: 8px 0; }
   th, td { padding: 8px 6px; }
   .who { margin-left: 0; width: 100%; justify-content: space-between; }
 }
+/* ---------- additions from the merge: kinds, low-economy flag, timeline ---------- */
+.badge.kind { background: #eef1f4; color: #33414d; text-transform: capitalize; }
+.badge.kind.paperwork { background: #efe8f7; color: #4b2c73; }
+.badge.low { margin-left: .35rem; }
+h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
+.panel-head a { font-size: .9rem; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: flex; gap: 1rem; padding: .5rem 0; border-top: 1px solid #e3e7ea; }
+.timeline li:first-child { border-top: 0; }
+.timeline .when { color: #5b6872; min-width: 6.5rem; font-variant-numeric: tabular-nums; }
+.timeline .what { flex: 1; }
+.timeline .amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.timeline .amount.in { color: #1f6f5c; }
+.timeline .amount.out { color: #8a2b2b; }
+@media (max-width: 40rem) { .timeline li { flex-wrap: wrap; gap: .25rem 1rem; } }

@@ -35,14 +35,19 @@ class TestAuth(ApiTestCase):
         self.assertIn("error", response.get_json())
 
     def test_register_then_login(self):
-        user = {"username": "newdriver", "password": "secret1",
-                "full_name": "New Driver", "role": "driver"}
+        user = {"username": "newowner", "password": "secret12", "full_name": "New Owner"}
         self.assertEqual(self.client.post("/api/register", json=user).status_code, 201)
-        self.assertEqual(self.login("newdriver", "secret1").status_code, 200)
+        response = self.login("newowner", "secret12")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["role"], "owner")
+
+    def test_only_owners_can_sign_up(self):
+        user = {"username": "newdriver", "password": "secret12",
+                "full_name": "New Driver", "role": "driver"}
+        self.assertEqual(self.client.post("/api/register", json=user).status_code, 400)
 
     def test_register_duplicate_username(self):
-        user = {"username": "newdriver", "password": "secret1",
-                "full_name": "New Driver", "role": "driver"}
+        user = {"username": "newowner", "password": "secret12", "full_name": "New Owner"}
         self.client.post("/api/register", json=user)
         self.assertEqual(self.client.post("/api/register", json=user).status_code, 409)
 
@@ -60,11 +65,16 @@ class TestAuth(ApiTestCase):
 
 
 class TestVehicles(ApiTestCase):
-    def test_driver_can_list_vehicles(self):
+    def test_driver_sees_only_the_assigned_vehicle(self):
         self.login("driver01")
         response = self.client.get("/api/vehicles")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.get_json()), 20)
+        self.assertEqual([v["plate"] for v in response.get_json()], ["FLT001"])
+
+    def test_owner_and_mechanic_see_the_whole_fleet(self):
+        for username in ("owner01", "mechanic01"):
+            self.login(username)
+            self.assertEqual(len(self.client.get("/api/vehicles").get_json()), 4)
 
     def test_driver_cannot_create_vehicle(self):
         self.login("driver01")
@@ -149,7 +159,7 @@ class TestMaintenance(ApiTestCase):
     def test_list_has_valid_statuses(self):
         self.login("mechanic01")
         tasks = self.client.get("/api/maintenance").get_json()
-        self.assertEqual(len(tasks), 20)
+        self.assertEqual(len(tasks), 4)             # the four vehicles of mechanic01's owner
         for task in tasks:
             self.assertIn(task["status"], ("ok", "due soon", "overdue", "done"))
 

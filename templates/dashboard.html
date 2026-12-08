@@ -7,9 +7,13 @@
 
 <div class="stats">
   <div class="stat"><span class="label">Vehicles</span><strong id="stat-vehicles">…</strong></div>
-  <div class="stat"><span class="label">Total fuel spend</span><strong id="stat-spend">…</strong></div>
+  <div class="stat"><span class="label">Total expenses</span><strong id="stat-spend">…</strong></div>
   <div class="stat"><span class="label">Fleet efficiency</span><strong id="stat-efficiency">…</strong></div>
   <div class="stat"><span class="label">Maintenance</span><strong id="stat-alerts">…</strong></div>
+  {% if current_user.role == 'owner' %}
+  <div class="stat"><span class="label">Income</span><strong id="stat-income">…</strong></div>
+  <div class="stat"><span class="label">Balance</span><strong id="stat-balance">…</strong></div>
+  {% endif %}
 </div>
 
 <section class="panel" aria-labelledby="alerts-title">
@@ -18,15 +22,23 @@
 </section>
 
 <section class="panel" aria-labelledby="chart-title">
-  <h2 id="chart-title">Monthly fuel expense</h2>
+  <h2 id="chart-title">Monthly expenses</h2>
   <figure class="chart">
-    <img src="{{ url_for('monthly_chart') }}" alt="Bar chart of fuel spending per month. The same numbers are in the table below.">
+    <img src="{{ url_for('monthly_chart') }}" alt="Stacked bar chart of fuel, service and other spending per month. The same numbers are in the table below.">
   </figure>
   <details>
     <summary>Show the numbers</summary>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Month</th><th scope="col" class="num">Fuel cost</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col" class="num">Fuel</th>
+            <th scope="col" class="num">Service</th>
+            <th scope="col" class="num">Other</th>
+            {% if current_user.role == 'owner' %}<th scope="col" class="num">Income</th>{% endif %}
+          </tr>
+        </thead>
         <tbody id="monthly-rows"></tbody>
       </table>
     </div>
@@ -41,11 +53,12 @@
         <tr>
           <th scope="col">Plate</th>
           <th scope="col" class="hide-sm">Type</th>
+          <th scope="col" class="hide-sm">Driver</th>
           <th scope="col" class="num">Odometer (km)</th>
           <th scope="col" class="num">km/L</th>
           <th scope="col" class="num">Cost/km</th>
           <th scope="col" class="num hide-sm">Fill-ups</th>
-          <th scope="col" class="num hide-sm">Total cost</th>
+          <th scope="col" class="num hide-sm">Fuel cost</th>
         </tr>
       </thead>
       <tbody id="vehicle-rows"></tbody>
@@ -53,4 +66,32 @@
   </div>
 </section>
 
+{% if current_user.role == 'owner' %}
+<section class="panel" aria-labelledby="add-vehicle-title">
+  <h2 id="add-vehicle-title">Add a vehicle</h2>
+  <form id="vehicle-form" class="stack" novalidate>
+    <div class="form-grid">
+      <label>Plate
+        <input name="plate" required maxlength="12">
+      </label>
+      <label>Type
+        <select name="vehicle_type" required>
+          <option value="jeepney">Jeepney</option>
+          <option value="van">Delivery van</option>
+        </select>
+      </label>
+      <label>Driver
+        <select id="vehicle-driver" name="driver_id">
+          <option value="">No driver yet</option>
+        </select>
+      </label>
+      <label>Current odometer (km)
+        <input name="odometer_km" type="number" step="any" min="0" value="0">
+      </label>
+    </div>
+    <p id="vehicle-message" class="message" role="alert" hidden></p>
+    <div class="form-actions"><button type="submit" class="primary">Add vehicle</button></div>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

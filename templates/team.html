@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block page %}team{% endblock %}
+{% block content %}
+<h1>Team</h1>
+<p class="lead">Add the drivers and mechanics who work for your fleet. Drivers see only the vehicle you assign to them.</p>
+<p id="team-status" class="message" role="alert" hidden></p>
+
+<section class="panel" aria-labelledby="members-title">
+  <h2 id="members-title">Your people</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Username</th>
+          <th scope="col">Role</th>
+          <th scope="col" class="num">Vehicles</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody id="team-rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="hint">Removing someone keeps the fuel and service logs they entered.</p>
+</section>
+
+<section class="panel" aria-labelledby="add-member-title">
+  <h2 id="add-member-title">Add a team member</h2>
+  <form id="team-form" class="stack" novalidate>
+    <div class="form-grid">
+      <label>Full name
+        <input name="full_name" required maxlength="60">
+      </label>
+      <label>Username
+        <input name="username" required minlength="3" maxlength="30" autocomplete="off">
+      </label>
+      <label>Password (8 or more characters)
+        <input name="password" type="password" required minlength="8" autocomplete="new-password">
+      </label>
+      <label>Role
+        <select name="role" required>
+          <option value="driver">Driver</option>
+          <option value="mechanic">Mechanic</option>
+        </select>
+      </label>
+    </div>
+    <p id="team-message" class="message" role="alert" hidden></p>
+    <div class="form-actions"><button type="submit" class="primary">Add to team</button></div>
+  </form>
+</section>
+{% endblock %}

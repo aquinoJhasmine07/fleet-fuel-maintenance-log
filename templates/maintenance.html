@@ -7,7 +7,7 @@
 
 <section class="panel" aria-labelledby="tasks-title">
   <div class="panel-head">
-    <h2 id="tasks-title">Tasks</h2>
+    <h2 id="tasks-title">Tasks and reminders</h2>
     <label>Show
       <select id="status-filter">
         <option value="all">All</option>
@@ -24,13 +24,14 @@
         <tr>
           <th scope="col">Vehicle</th>
           <th scope="col">Task</th>
+          <th scope="col" class="hide-sm">Type</th>
           <th scope="col">Due</th>
           <th scope="col" class="num">Current km</th>
           <th scope="col">Status</th>
           <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
-      <tbody id="task-rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+      <tbody id="task-rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -48,6 +49,12 @@
       <label>Task
         <input name="name" required maxlength="60" placeholder="Oil change">
       </label>
+      <label>Type
+        <select name="kind">
+          <option value="maintenance">Maintenance</option>
+          {% if current_user.role == 'owner' %}<option value="paperwork">Paperwork (LTO, insurance)</option>{% endif %}
+        </select>
+      </label>
       <label>Due at (km)
         <input name="due_km" type="number" step="any" min="0">
       </label>
@@ -61,6 +68,6 @@
   </form>
 </section>
 {% else %}
-<p class="hint">Only owners and mechanics can add or complete tasks.</p>
+<p class="hint">Only owners and mechanics can add or complete tasks. Paperwork reminders belong to the owner.</p>
 {% endif %}
 {% endblock %}

@@ -1,6 +1,8 @@
 from datetime import date
 
 from models.maintenance import MaintenanceTask
+from services.vehicles import ODOMETER_SQL, scope_sql
+
 
 def check_task(task, current_km, today, km_warning=500, days_warning=7):
     """Return 'ok', 'due soon' or 'overdue'. Overdue wins if either rule is overdue."""
@@ -22,15 +24,23 @@ def check_task(task, current_km, today, km_warning=500, days_warning=7):
 
     return status
 
-def list_tasks(conn, today=None):
-    """Every maintenance task with its current status."""
+
+def list_tasks(conn, user=None, today=None, vehicle_id=None):
+    """Maintenance tasks and paperwork reminders with their current status.
+
+    With a user, only tasks for vehicles that user may see are returned."""
     today = today or date.today()
+    where, params = "1 = 1", []
+    if user is not None:
+        where, params = scope_sql(user)
+    if vehicle_id is not None:
+        where += " AND m.vehicle_id = ?"
+        params = [*params, vehicle_id]
     rows = conn.execute(
-        "SELECT m.id, m.vehicle_id, v.plate, m.name, m.due_km, m.due_date, m.done, "
-        "COALESCE((SELECT MAX(odometer_km) FROM fuel_logs "
-        "WHERE vehicle_id = m.vehicle_id), 0) AS current_km "
-        "FROM maintenance_tasks m JOIN vehicles v ON v.id = m.vehicle_id "
-        "ORDER BY m.id"
+        f"SELECT m.id, m.vehicle_id, v.plate, m.name, m.kind, m.due_km, m.due_date, m.done, "
+        f"{ODOMETER_SQL} AS current_km "
+        f"FROM maintenance_tasks m JOIN vehicles v ON v.id = m.vehicle_id "
+        f"WHERE {where} ORDER BY m.id", params
     ).fetchall()
     tasks = []
     for row in rows:
