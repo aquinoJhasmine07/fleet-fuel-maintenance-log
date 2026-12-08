@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Pipeline{% endblock %}
+{% block page %}pipeline{% endblock %}
+
+{% block content %}
+
+<h1>Processing pipeline</h1>
+
+<p class="lead">
+    Raw fuel logs from a CSV file go through five stages
+    and end up in the database.
+</p>
+
+<p id="pipeline-status" class="message" role="alert" hidden></p>
+
+<section class="panel" aria-labelledby="diagram-title">
+    <h2 id="diagram-title">Diagram</h2>
+
+    <pre class="mermaid">
+flowchart LR
+    A["Acquire: read CSV"] --> B["Validate"]
+    B -->|valid rows| C["Clean"]
+    B -->|invalid rows| X["Error log"]
+    C -->|duplicates dropped| D["Process: km per liter and cost per km"]
+    D --> E["Store"]
+    E --> F[("SQLite")]
+    F --> G["REST API: /api/summary"]
+    G --> H["Dashboard and Pipeline page"]
+    </pre>
+
+    <p class="hint">
+        If the diagram does not load, the table below
+        shows the same stages.
+    </p>
+</section>
+
+<section class="panel" aria-labelledby="last-run-title">
+
+    <div class="panel-head">
+        <h2 id="last-run-title">Last run</h2>
+
+        {% if current_user.role == 'owner' %}
+        <button type="button" id="run-pipeline" class="primary">
+            Run pipeline now
+        </button>
+        {% endif %}
+    </div>
+
+    <p id="last-run" class="muted">Loading...</p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Stage</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="num">Records in</th>
+                    <th scope="col" class="num">Records out</th>
+                    <th scope="col" class="num">Errors</th>
+                    <th scope="col" class="num">Seconds</th>
+                </tr>
+            </thead>
+
+            <tbody id="stage-rows"></tbody>
+        </table>
+    </div>
+
+    <h3 id="errors-title" hidden>
+        Rejected or skipped records
+    </h3>
+
+    <ul id="stage-errors" class="alert-list" hidden></ul>
+
+    {% if current_user.role != 'owner' %}
+    <p class="hint">Only owners can run the pipeline.</p>
+    {% endif %}
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+<script>
+    if (window.mermaid) {
+        const dark = window.matchMedia(
+            "(prefers-color-scheme: dark)"
+        ).matches;
+
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: dark ? "dark" : "default"
+        });
+    }
+</script>
+
+{% endblock %}

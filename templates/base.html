@@ -15,6 +15,7 @@
       <nav aria-label="Main">
         <a href="{{ url_for('dashboard_page') }}"{% if request.endpoint == 'dashboard_page' %} aria-current="page"{% endif %}>Dashboard</a>
         <a href="{{ url_for('maintenance_page') }}"{% if request.endpoint == 'maintenance_page' %} aria-current="page"{% endif %}>Maintenance</a>
+        <a href="{{ url_for('pipeline_page') }}"{% if request.endpoint == 'pipeline_page' %} aria-current="page"{% endif %}>Pipeline</a>
       </nav>
       <div class="who">
         <span>{{ current_user.username }} <small>({{ current_user.role }})</small></span>

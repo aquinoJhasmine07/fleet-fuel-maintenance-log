@@ -10,11 +10,16 @@ from db import DB_PATH, get_connection, init_db
 from models.exceptions import InvalidTaskError
 from models.maintenance import MaintenanceTask
 from models.vehicle import FuelLog
+from pipeline.run import run_pipeline
 from seed import seed
 from services.fuel import cost_per_km, km_per_liter
 from services.maintenance import attention_alerts, list_tasks
 from services.reports import fleet_summary, monthly_chart_png, monthly_totals
 
+CSV_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "data", "raw", "fuel_logs.csv"
+)
 ROLES = ("owner", "driver", "mechanic")
 VEHICLE_TYPES = ("jeepney", "van")
 
@@ -106,6 +111,10 @@ def create_app(db_path=DB_PATH):
     def dashboard_page():
         return render_template("dashboard.html")
 
+    @app.get("/pipeline")
+    @page_login_required
+    def pipeline_page():
+        return render_template("pipeline.html")
 
     @app.get("/maintenance")
     @page_login_required
@@ -185,6 +194,41 @@ def create_app(db_path=DB_PATH):
         png = monthly_chart_png(monthly_totals(get_db()))
         return Response(png, mimetype="image/png")
     
+    # ---------- pipeline ----------
+
+    def last_run():
+        """The stages of the most recent pipeline run, in order."""
+        rows = get_db().execute(
+            "SELECT run_at, stage, status, records_in, records_out, error_count, seconds "
+            "FROM pipeline_runs WHERE id >= "
+            "(SELECT COALESCE(MAX(id), 0) FROM pipeline_runs WHERE stage = 'acquire') "
+            "ORDER BY id"
+        ).fetchall()
+
+        return {
+            "run_at": rows[0]["run_at"] if rows else None,
+            "stages": [dict(row) for row in rows]
+        }
+
+    @app.get("/api/pipeline/last-run")
+    @login_required()
+    def pipeline_last_run():
+        return jsonify(last_run())
+
+    @app.post("/api/pipeline/run")
+    @login_required("owner")
+    def pipeline_run():
+        _records, reports = run_pipeline(CSV_PATH, get_db())
+
+        result = last_run()
+        result["errors"] = {
+            report["stage"]: report["errors"]
+            for report in reports if report["errors"]
+        }
+
+        return jsonify(result)
+
+
     # ---------- vehicles ----------
 
     @app.get("/api/vehicles")
