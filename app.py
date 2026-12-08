@@ -3,7 +3,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
+from flask import (Flask, abort, g, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import DB_PATH, get_connection, init_db
@@ -105,6 +105,7 @@ def create_app(db_path=DB_PATH):
     @page_login_required
     def dashboard_page():
         return render_template("dashboard.html")
+
 
     @app.get("/maintenance")
     @page_login_required
@@ -258,6 +259,20 @@ def create_app(db_path=DB_PATH):
             return error("Fuel log not found.", 404)
         return "", 204
 
+    @app.get("/vehicles/<int:vehicle_id>")
+    @page_login_required
+    def vehicle_page(vehicle_id):
+        vehicle = find_vehicle(vehicle_id)
+        if vehicle is None:
+            abort(404)
+        return render_template("vehicle.html", vehicle=vehicle)
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        if request.path.startswith("/api/"):
+            return error("Not found.", 404)
+        return render_template("404.html"), 404
+    
     # ---------- maintenance ----------
 
     @app.get("/api/maintenance")

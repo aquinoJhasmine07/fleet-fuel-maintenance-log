@@ -372,7 +372,7 @@ async function initDashboardCards() {
   }
   for (const vehicle of data.vehicles) {
     rows.append(el("tr", {},
-      el("td", {}, vehicle.plate),
+      el("td", {}, el("a", { href: `/vehicles/${vehicle.id}` }, vehicle.plate)),
       el("td", { class: "hide-sm" }, vehicle.vehicle_type),
       el("td", { class: "num" }, num(vehicle.odometer_km, 0)),
       el("td", { class: "num" }, num(vehicle.km_per_liter)),
