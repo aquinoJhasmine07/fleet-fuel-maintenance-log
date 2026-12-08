@@ -4,7 +4,18 @@ from models.maintenance import MaintenanceTask
 
 def check_task(task, current_km, today, km_warning=500, days_warning=7):
     """Return 'ok', 'due soon' or 'overdue'. Overdue wins if either rule is overdue."""
+
+    if current_km < 0:
+        raise ValueError("Current mileage cannot be negative.")
+
+    if km_warning < 0:
+        raise ValueError("Mileage warning cannot be negative.")
+
+    if days_warning < 0:
+        raise ValueError("Days warning cannot be negative.")
+
     status = "ok"
+
 
     if task.due_km is not None:
         remaining_km = task.due_km - current_km
