@@ -4,9 +4,10 @@ from pipeline.base import PipelineStage
 class StoreStage(PipelineStage):
     name = "store"
 
-    def __init__(self, conn):
+    def __init__(self, conn, owner_id=None):
         super().__init__()
         self.conn = conn
+        self.owner_id = owner_id    # new vehicles join this owner's fleet; None = unowned
 
     def _vehicle_id(self, plate):
         found = self.conn.execute(
@@ -15,7 +16,8 @@ class StoreStage(PipelineStage):
         if found:
             return found["id"]
         cursor = self.conn.execute(
-            "INSERT INTO vehicles (plate, vehicle_type) VALUES (?, 'unknown')", (plate,)
+            "INSERT INTO vehicles (plate, vehicle_type, owner_id) VALUES (?, 'unknown', ?)",
+            (plate, self.owner_id),
         )
         return cursor.lastrowid
 
