@@ -110,7 +110,7 @@ def create_app(db_path=DB_PATH):
     @app.get("/maintenance")
     @page_login_required
     def maintenance_page():
-        return "The maintenance page comes later."
+        return render_template("maintenance.html")
     
     # ---------- health and auth ----------
 
