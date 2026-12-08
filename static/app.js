@@ -340,6 +340,19 @@ async function initMaintenance() {
   load();
 }
 
+async function initDashboardCards() {
+  const status = document.getElementById("dashboard-status");
+  const summary = await api("/api/summary");
+  if (!summary.ok) {
+    say(status, errorText(summary, "Could not load fleet data."));
+    return;
+  }
+  const data = summary.data;
+  text("stat-vehicles", data.vehicle_count);
+  text("stat-spend", peso.format(data.total_cost));
+  text("stat-efficiency", data.fleet_km_per_liter === null ? "—" : `${num(data.fleet_km_per_liter)} km/L`);
+}
+
 /* ---------- start ---------- */
 
 const logout = document.getElementById("logout");
@@ -352,7 +365,7 @@ if (logout) {
 
 const starters = {
   login: initLogin,
-  dashboard: initDashboard,
+  dashboard: initDashboardCards,
   vehicle: initVehicle,
   maintenance: initMaintenance,
 };

@@ -13,6 +13,7 @@ from models.vehicle import FuelLog
 from seed import seed
 from services.fuel import cost_per_km, km_per_liter
 from services.maintenance import check_task
+from services.reports import fleet_summary
 
 ROLES = ("owner", "driver", "mechanic")
 VEHICLE_TYPES = ("jeepney", "van")
@@ -160,6 +161,14 @@ def create_app(db_path=DB_PATH):
         session.clear()
         return "", 204
 
+    @app.get("/api/summary")
+    @login_required()
+    def summary():
+        data = fleet_summary(get_db())
+        # Maintenance alerts come in feature 4.
+        data.update({"overdue": 0, "due_soon": 0, "alerts": []})
+        return jsonify(data)
+    
     # ---------- vehicles ----------
 
     @app.get("/api/vehicles")
