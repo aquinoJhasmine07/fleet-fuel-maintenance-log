@@ -1,11 +1,21 @@
+from datetime import datetime
+
+from db import get_connection, init_db
 from pipeline.acquire import AcquireStage
 from pipeline.clean import CleanStage
 from pipeline.process import ProcessStage
+from pipeline.store import StoreStage
 from pipeline.validate import ValidateStage
 
 
-def run_pipeline(path="data/raw/fuel_logs.csv"):
-    stages = [AcquireStage(path), ValidateStage(), CleanStage(), ProcessStage()]
+def run_pipeline(path="data/raw/fuel_logs.csv", conn=None):
+    own_connection = conn is None
+    if own_connection:
+        conn = get_connection()
+    init_db(conn)
+
+    stages = [AcquireStage(path), ValidateStage(), CleanStage(),
+              ProcessStage(), StoreStage(conn)]
     records = []
     reports = []
     for stage in stages:
@@ -16,6 +26,19 @@ def run_pipeline(path="data/raw/fuel_logs.csv"):
               f"{len(report['errors'])} errors")
         if report["status"] == "failed":
             break
+
+    run_at = datetime.now().isoformat(timespec="seconds")
+    for report in reports:
+        conn.execute(
+            "INSERT INTO pipeline_runs "
+            "(run_at, stage, status, records_in, records_out, error_count, seconds) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (run_at, report["stage"], report["status"], report["records_in"],
+             report["records_out"], len(report["errors"]), report["seconds"]),
+        )
+    conn.commit()
+    if own_connection:
+        conn.close()
     return records, reports
 
 
