@@ -174,6 +174,25 @@ class TestMaintenance(ApiTestCase):
         tasks = self.client.get("/api/maintenance").get_json()
         self.assertEqual(tasks[0]["status"], "done")
 
+class TestSummaryAlerts(ApiTestCase):
+    def test_summary_counts_match_alert_list(self):
+        self.login("owner01")
+        data = self.client.get("/api/summary").get_json()
+        statuses = [task["status"] for task in data["alerts"]]
+        self.assertEqual(data["overdue"], statuses.count("overdue"))
+        self.assertEqual(data["due_soon"], statuses.count("due soon"))
+        self.assertEqual(len(data["alerts"]), data["overdue"] + data["due_soon"])
+        self.assertTrue(set(statuses) <= {"overdue", "due soon"})
+        self.assertEqual(statuses, sorted(statuses, key=lambda s: s != "overdue"))
+
+    def test_marking_a_task_done_removes_it_from_alerts(self):
+        self.login("owner01")
+        before = self.client.get("/api/summary").get_json()["alerts"]
+        self.assertTrue(before)
+        task_id = before[0]["id"]
+        self.client.put(f"/api/maintenance/{task_id}", json={"done": True})
+        after = self.client.get("/api/summary").get_json()["alerts"]
+        self.assertNotIn(task_id, [task["id"] for task in after])
 
 if __name__ == "__main__":
     unittest.main()

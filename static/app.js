@@ -351,6 +351,20 @@ async function initDashboardCards() {
   text("stat-vehicles", data.vehicle_count);
   text("stat-spend", peso.format(data.total_cost));
   text("stat-efficiency", data.fleet_km_per_liter === null ? "—" : `${num(data.fleet_km_per_liter)} km/L`);
+  text("stat-alerts", `${data.overdue} overdue · ${data.due_soon} due soon`);
+
+  const alerts = document.getElementById("alerts");
+  alerts.replaceChildren();
+  if (data.alerts.length === 0) {
+    alerts.append(el("li", { class: "muted" }, "Nothing is due. Good job."));
+  }
+  for (const task of data.alerts) {
+    alerts.append(el("li", {},
+      badge(task.status),
+      el("strong", {}, task.plate),
+      el("span", {}, `${task.name} · due ${dueText(task)}`),
+    ));
+  }
 }
 
 /* ---------- start ---------- */

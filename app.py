@@ -12,7 +12,7 @@ from models.maintenance import MaintenanceTask
 from models.vehicle import FuelLog
 from seed import seed
 from services.fuel import cost_per_km, km_per_liter
-from services.maintenance import check_task
+from services.maintenance import attention_alerts, list_tasks
 from services.reports import fleet_summary
 
 ROLES = ("owner", "driver", "mechanic")
@@ -165,8 +165,12 @@ def create_app(db_path=DB_PATH):
     @login_required()
     def summary():
         data = fleet_summary(get_db())
-        # Maintenance alerts come in feature 4.
-        data.update({"overdue": 0, "due_soon": 0, "alerts": []})
+        alerts = attention_alerts(list_tasks(get_db()))
+        data.update({
+            "overdue": sum(1 for task in alerts if task["status"] == "overdue"),
+            "due_soon": sum(1 for task in alerts if task["status"] == "due soon"),
+            "alerts": alerts,
+        })
         return jsonify(data)
     
     # ---------- vehicles ----------
@@ -259,25 +263,7 @@ def create_app(db_path=DB_PATH):
     @app.get("/api/maintenance")
     @login_required()
     def list_maintenance():
-        rows = get_db().execute(
-            "SELECT m.id, m.vehicle_id, v.plate, m.name, m.due_km, m.due_date, m.done, "
-            "COALESCE((SELECT MAX(odometer_km) FROM fuel_logs "
-            "WHERE vehicle_id = m.vehicle_id), 0) AS current_km "
-            "FROM maintenance_tasks m JOIN vehicles v ON v.id = m.vehicle_id "
-            "ORDER BY m.id"
-        ).fetchall()
-        today = date.today()
-        tasks = []
-        for row in rows:
-            item = dict(row)
-            if row["done"]:
-                item["status"] = "done"
-            else:
-                due_date = date.fromisoformat(row["due_date"]) if row["due_date"] else None
-                task = MaintenanceTask(row["name"], row["due_km"], due_date)
-                item["status"] = check_task(task, row["current_km"], today)
-            tasks.append(item)
-        return jsonify(tasks)
+        return jsonify(list_tasks(get_db()))
 
     @app.post("/api/maintenance")
     @login_required("owner", "mechanic")
