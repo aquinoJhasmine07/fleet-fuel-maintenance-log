@@ -25,16 +25,16 @@ class TestSeed(unittest.TestCase):
     def test_sample_data_counts(self):
         conn = new_db()
         self.assertTrue(seed(conn))
-        for role in ("owner", "driver", "mechanic"):
-            self.assertEqual(count(conn, "SELECT COUNT(*) FROM users WHERE role = ?", role), 20)
-        for table in ("vehicles", "fuel_logs", "maintenance_tasks"):
+        for role, expected in (("owner", 5), ("driver", 20), ("mechanic", 5)):
+            self.assertEqual(count(conn, "SELECT COUNT(*) FROM users WHERE role = ?", role), expected)
+        for table in ("vehicles", "fuel_logs", "maintenance_tasks", "services", "entries"):
             self.assertGreaterEqual(count(conn, f"SELECT COUNT(*) FROM {table}"), 20)
 
     def test_seeding_twice_changes_nothing(self):
         conn = new_db()
         seed(conn)
         self.assertFalse(seed(conn))
-        self.assertEqual(count(conn, "SELECT COUNT(*) FROM users"), 60)
+        self.assertEqual(count(conn, "SELECT COUNT(*) FROM users"), 30)
 
 
 class TestStore(unittest.TestCase):
