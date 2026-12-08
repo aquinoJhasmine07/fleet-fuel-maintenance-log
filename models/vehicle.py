@@ -26,8 +26,16 @@ class Vehicle:
     def add_fuel_log(self, log):
         if log.liters <= 0 or log.cost <= 0:
             raise InvalidFuelEntryError("Liters and cost must be positive.")
-        if log.odometer_km <= self._odometer_km and self.__fuel_logs:
+
+        if log.odometer_km < 0:
+            raise InvalidOdometerError("Odometer cannot be negative.")
+
+        if log.odometer_km < self._odometer_km:
+            raise InvalidOdometerError("Odometer cannot be lower than the current reading.")
+
+        if log.odometer_km == self._odometer_km and self.__fuel_logs:
             raise InvalidOdometerError("Odometer must be higher than the last reading.")
+
         self.__fuel_logs.append(log)
         self._odometer_km = log.odometer_km
 
