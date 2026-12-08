@@ -3,7 +3,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import Flask, g, jsonify, request, session
+from flask import (Flask, g, jsonify, redirect, render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import DB_PATH, get_connection, init_db
@@ -22,6 +22,14 @@ def error(message, status):
     """One consistent error format for the whole API."""
     return jsonify({"error": message}), status
 
+def page_login_required(view):
+    """Like login_required, but send people to the login page instead of returning JSON."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+        return view(*args, **kwargs)
+    return wrapper
 
 def login_required(*roles):
     """Require a logged-in user; if roles are given, the user must have one of them."""
@@ -79,6 +87,29 @@ def create_app(db_path=DB_PATH):
             "SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)
         ).fetchone()
 
+    @app.context_processor
+    def inject_user():
+        if "user_id" in session:
+            return {"current_user": {"username": session.get("username"),
+                                     "role": session.get("role")}}
+        return {"current_user": None}
+
+    @app.get("/login")
+    def login_page():
+        if "user_id" in session:
+            return redirect(url_for("dashboard_page"))
+        return render_template("login.html")
+
+    @app.get("/")
+    @page_login_required
+    def dashboard_page():
+        return render_template("dashboard.html")
+
+    @app.get("/maintenance")
+    @page_login_required
+    def maintenance_page():
+        return "The maintenance page comes later."
+    
     # ---------- health and auth ----------
 
     @app.get("/api/health")
@@ -119,6 +150,7 @@ def create_app(db_path=DB_PATH):
                                                    str(data.get("password", ""))):
             return error("Wrong username or password.", 401)
         session["user_id"] = user["id"]
+        session["username"] = user["username"]
         session["role"] = user["role"]
         return jsonify({"username": user["username"], "role": user["role"],
                         "full_name": user["full_name"]})

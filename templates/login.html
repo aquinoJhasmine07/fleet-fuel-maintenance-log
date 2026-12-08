@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block page %}login{% endblock %}
+{% block content %}
+<h1>Fleet Fuel &amp; Maintenance Log</h1>
+<p class="lead">Track fuel use, cost per kilometer and maintenance for jeepneys and delivery vans.</p>
+
+<div class="two-col">
+  <section class="panel" aria-labelledby="login-title">
+    <h2 id="login-title">Log in</h2>
+    <form id="login-form" class="stack">
+      <label>Username
+        <input name="username" autocomplete="username" required minlength="3" maxlength="30">
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-message" class="message" role="alert" hidden></p>
+      <button type="submit" class="primary">Log in</button>
+    </form>
+    <p class="hint">Demo accounts: <code>owner01</code>, <code>driver01</code> or <code>mechanic01</code>, password <code>demo1234</code>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="register-title">
+    <h2 id="register-title">Create an account</h2>
+    <form id="register-form" class="stack">
+      <label>Full name
+        <input name="full_name" autocomplete="name" required maxlength="60">
+      </label>
+      <label>Username
+        <input name="username" autocomplete="username" required minlength="3" maxlength="30">
+      </label>
+      <label>Password (6 or more characters)
+        <input name="password" type="password" autocomplete="new-password" required minlength="6">
+      </label>
+      <label>Role
+        <select name="role" required>
+          <option value="owner">Fleet owner</option>
+          <option value="driver">Driver</option>
+          <option value="mechanic">Mechanic</option>
+        </select>
+      </label>
+      <p id="register-message" class="message" role="alert" hidden></p>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
